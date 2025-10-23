@@ -1,0 +1,59 @@
+# docker-compose.yml
+# Protótipo de Microserviços para Marketplace de Vendas
+# Comando para executar: docker-compose up -d
+
+version: '3.8'
+
+services:
+  # 1. API Gateway - Ponto de entrada para todas as requisições externas
+  api-gateway:
+    image: nginx:stable-alpine
+    container_name: api-gateway
+    ports:
+      - "8080:80" # Expõe a porta 8080 para o host
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro # Mapeia o arquivo de configuração do Nginx
+    depends_on:
+      - ad-service
+      - order-service
+    networks:
+      - marketplace-net
+
+  # 2. Ad Service - Gerencia anúncios (CRUD)
+  ad-service:
+    # Para o protótipo, usaremos uma imagem genérica que pode ser substituída pela sua
+    # Exemplo: build: ./ad-service
+    image: node:18-alpine 
+    container_name: ad-service
+    command: sh -c "echo 'Ad Service running...' && tail -f /dev/null" # Comando placeholder
+    networks:
+      - marketplace-net
+    expose:
+      - "3001" # Porta interna do serviço
+
+  # 3. Order Service - Gerencia pedidos e publica eventos
+  order-service:
+    # Exemplo: build: ./order-service
+    image: node:18-alpine
+    container_name: order-service
+    command: sh -c "echo 'Order Service running...' && tail -f /dev/null" # Comando placeholder
+    depends_on:
+      - event-bus
+    networks:
+      - marketplace-net
+    expose:
+      - "3002" # Porta interna
+
+  # 4. Event Bus - Fila de mensagens para comunicação assíncrona
+  event-bus:
+    image: rabbitmq:3.9-management-alpine
+    container_name: event-bus
+    ports:
+      - "5672:5672"   # Porta do protocolo AMQP
+      - "15672:15672" # Interface de gerenciamento web
+    networks:
+      - marketplace-net
+
+networks:
+  marketplace-net:
+    driver: bridge
